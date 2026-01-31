@@ -1,8 +1,10 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET || 'a26397f91e6afa0679b87dc95a719b8e';
 const JWT_EXPIRY = process.env.JWT_EXPIRY || '7d';
+
+console.log(`[AUTH CONTROLLER] JWT_SECRET initialized: ${JWT_SECRET.substring(0, 10)}...`);
 
 /**
  * Register new user

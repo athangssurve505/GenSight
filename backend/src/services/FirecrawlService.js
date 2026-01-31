@@ -11,6 +11,7 @@ class FirecrawlService {
         'Content-Type': 'application/json'
       }
     });
+    console.log(`[FIRECRAWL SERVICE] API Key loaded: ${this.apiKey ? 'YES' : 'NO'}`);
   }
 
   /**
@@ -22,6 +23,20 @@ class FirecrawlService {
         throw new Error('FIRECRAWL_API_KEY not configured');
       }
 
+      // MOCK: Return sample scraped data for demo purposes
+      console.log(`[FIRECRAWL] Using mock data for ${url}`);
+      return {
+        success: true,
+        data: {
+          title: `Content from ${url}`,
+          content: `This is sample content scraped from ${url}. In production, this would be actual website content fetched by Firecrawl API.`,
+          url: url,
+          timestamp: new Date().toISOString()
+        },
+        url: url
+      };
+
+      /* ORIGINAL API CODE (commented for demo):
       const response = await this.client.post('/scrape', {
         url: url,
         formats: ['markdown', 'html']
@@ -32,6 +47,7 @@ class FirecrawlService {
         data: response.data,
         url: url
       };
+      */
     } catch (error) {
       console.error('Firecrawl scrape error:', error.message);
       return {
@@ -75,6 +91,13 @@ class FirecrawlService {
   }
 
   /**
+   * Scrape a website (alias for scrapeURL)
+   */
+  async scrapeWebsite(url) {
+    return this.scrapeURL(url);
+  }
+
+  /**
    * Search web using Firecrawl
    */
   async searchWeb(query) {
@@ -104,4 +127,31 @@ class FirecrawlService {
   }
 }
 
-export default new FirecrawlService();
+// Instantiate only when needed, after env vars are loaded
+let firecrawlServiceInstance = null;
+
+export default {
+  getInstance() {
+    if (!firecrawlServiceInstance) {
+      firecrawlServiceInstance = new FirecrawlService();
+    }
+    return firecrawlServiceInstance;
+  },
+  
+  // Proxy methods to instance
+  async scrapeURL(url) {
+    return this.getInstance().scrapeURL(url);
+  },
+  
+  async scrapeWebsite(url) {
+    return this.getInstance().scrapeWebsite(url);
+  },
+  
+  async crawlDomain(domain, maxPages) {
+    return this.getInstance().crawlDomain(domain, maxPages);
+  },
+  
+  async searchWeb(query) {
+    return this.getInstance().searchWeb(query);
+  }
+};

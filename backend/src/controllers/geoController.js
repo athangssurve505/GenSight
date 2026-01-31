@@ -6,7 +6,7 @@ import GEOAnalysisService from '../services/GEOAnalysisService.js';
  */
 export const createAnalysis = async (req, res, next) => {
   try {
-    const { brandName, query } = req.body;
+    const { brandName, query, urls } = req.body;
 
     // Validation
     if (!brandName || !query) {
@@ -21,10 +21,11 @@ export const createAnalysis = async (req, res, next) => {
       return res.status(400).json({ error: 'Query must be at least 5 characters' });
     }
 
-    // Perform GEO analysis
+    // Perform GEO analysis (with URLs if provided)
     const analysisResult = await GEOAnalysisService.performAnalysis(
       brandName.trim(),
-      query.trim()
+      query.trim(),
+      urls && urls.length > 0 ? urls.filter(u => u.trim()) : []
     );
 
     if (!analysisResult.success) {
@@ -42,7 +43,8 @@ export const createAnalysis = async (req, res, next) => {
       geminiResponse: analysisResult.aiResponse,
       geoScore: analysisResult.geoScore,
       mentionedInResponse: analysisResult.mentionedInResponse,
-      insights: analysisResult.insights
+      insights: analysisResult.insights,
+      scrapedData: analysisResult.scrapedData || null
     });
 
     await analysis.save();
@@ -51,12 +53,17 @@ export const createAnalysis = async (req, res, next) => {
       message: 'Analysis completed successfully',
       analysis: {
         id: analysis._id,
+        ai_answer: analysisResult.aiResponse || analysis.geminiResponse,
+        brand_mentioned: analysisResult.brand_mentioned !== undefined ? analysisResult.brand_mentioned : analysis.mentionedInResponse,
+        mention_prominence: analysisResult.mention_prominence || (analysisResult.brand_mentioned ? 'high' : 'none'),
+        sentiment: analysisResult.sentiment || 'neutral',
+        key_reasons: analysisResult.comparison_summary || analysisResult.analysis?.keyPhrases || [],
+        detected_gaps: analysisResult.detected_gaps || analysisResult.insights?.gaps || [],
+        geo_score: analysisResult.geo_score !== undefined ? Math.round(analysisResult.geo_score) : Math.round(analysis.geoScore),
+        recommendations: analysisResult.recommendations || analysisResult.insights?.recommendations || [],
+        scraped_data: analysisResult.scrapedData || null,
         brandName: analysis.brandName,
         query: analysis.query,
-        geoScore: analysis.geoScore,
-        mentionedInResponse: analysis.mentionedInResponse,
-        insights: analysis.insights,
-        aiResponse: analysis.geminiResponse,
         createdAt: analysis.createdAt
       }
     });
